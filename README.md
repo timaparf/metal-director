@@ -6,7 +6,32 @@ Metal Director monitors and switches up to eight camera inputs on a Blackmagic A
 
 *Bundled Podium demo. The monitor shows camera tallies, person boxes, shot eligibility, and the decision log.*
 
-[Install](#install) · [Try the demo](#1-simulator-and-bundled-demo) · [Connect the ATEM](#3-physical-atem-and-live-multiview-capture) · [Calibrate](#calibrate-and-save) · [Move your presets](#move-your-presets-to-another-computer) · [Troubleshoot](#troubleshoot)
+[Easy start](#easy-start) · [Manual install](#manual-install) · [Try the demo](#1-simulator-and-bundled-demo) · [Connect the ATEM](#3-physical-atem-and-live-multiview-capture) · [Calibrate](#calibrate-and-save) · [Move your presets](#move-your-presets-to-another-computer) · [Troubleshoot](#troubleshoot)
+
+## Easy start
+
+1. [Download Metal Director as a ZIP](https://github.com/timaparf/metal-director/archive/refs/heads/main.zip). Extract the **whole folder** to a writable location such as Documents. Keep the launcher inside that folder.
+2. Open the file for your computer. Leave the window open while it downloads and verifies Python, installs Node.js and the app packages, and builds the switcher controls. You can choose your mode as soon as the menu appears.
+
+   | Computer | Open this file |
+   | --- | --- |
+   | macOS 15 or later | Double-click **Start Metal Director.command** |
+   | Windows 10 or 11, 64-bit | Double-click **Start Metal Director.cmd** (shown as a Windows Command Script if extensions are hidden) |
+   | Linux, x86-64 or ARM64 with glibc | Open a terminal in the folder and run `bash "Start Metal Director.command"`. Requires Bash, curl, tar and sha256sum. |
+
+3. Choose how to start. The dashboard opens in your browser when both services are ready.
+
+   | Press | What opens |
+   | --- | --- |
+   | **Enter** | **Demo** with five camera tiles and a simulated switcher. Try **Run framing demo**. |
+   | **2**, then **Enter** | **Live setup**. Enter the switcher's IP, click **Connect ATEM**, select your capture device and click **Use capture device**. [Choose the right Multiview preset](#select-the-multiview-layout) before switching. |
+   | **3**, then **Enter** | **Replay**. Paste the path to a recording and press Enter. The switcher is simulated. |
+
+**To stop**, return to the launcher window, type **Q** and press **Enter**. Closing the browser leaves the app running. To change modes, stop and reopen the same file. If the browser does not open, visit [the local dashboard](http://127.0.0.1:8765/).
+
+**First launch needs Internet.** You do not need Git, Python, Node.js, or a second terminal. The launcher verifies the [Python](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215) and [Node.js](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) archives against pinned SHA-256 checksums. It keeps its own installation under `local/launcher/`. Subsequent starts reuse the installed packages offline unless dependencies, the bridge build, or the installation path change. Install and test before going on air.
+
+Auto and the Sermon timer start off. Live setup waits for you to choose the ATEM and capture device. It uses `local/atem-hd-presets.json`, the same live settings as the manual commands below. Demo and Replay have separate preset files. When updating from a new ZIP, [copy your saved preset files](#move-your-presets-to-another-computer) into the new folder before launching.
 
 ## How it connects
 
@@ -16,7 +41,9 @@ Metal Director monitors and switches up to eight camera inputs on a Blackmagic A
 
 The dashboard and control bridge listen on the operator computer's loopback interface. The hardware-free simulator uses the same dashboard and can run with bundled footage or your own Multiview recording.
 
-## Install
+## Manual install
+
+Skip this section and the two-terminal commands if you use **Easy start**.
 
 Install Git, Python 3.12 or 3.13, and Node.js 22 or newer. The verified setup used macOS on Apple silicon, Python 3.13, Node 25, and Chrome. The bundled requirements use the OpenCV 5.1 wheel, which requires macOS 15 or later on Apple silicon. Choose a Python interpreter with wheels available for your OS and CPU. Setup downloads the application dependencies. Both ONNX models and all demo videos are included in the clone, so the installed app can run offline.
 
@@ -42,7 +69,7 @@ npm.cmd --prefix control ci
 npm.cmd --prefix control run build
 ```
 
-## Launch
+## Manual launch
 
 Run the bridge and dashboard in separate terminals from the project directory. Open [Metal Director](http://127.0.0.1:8765/) on the computer running the dashboard. Use Ctrl+C in both terminals to shut down. The default bridge port is 8766. To run another instance, choose a different dashboard `--port` and set `ATEM_PORT` on its bridge to match the dashboard's `--bridge-port`.
 
@@ -207,6 +234,9 @@ Diagnostic recording is opt-in. Add `--record local/rehearsal-multiview.mp4` to 
 
 | What you see | What to check |
 | --- | --- |
+| Launcher will not open | Extract the ZIP first. On macOS, if Finder lost the executable permission, open Terminal in the extracted folder and run `bash "Start Metal Director.command"`. If the OS blocks the download, check its security message and confirm the source before proceeding. On Windows, use a short local folder path and check that curl.exe, tar.exe and PowerShell are available. |
+| Setup failed | Check Internet access to GitHub releases, nodejs.org, PyPI and the npm registry, then open the launcher again. For a clean reinstall, stop the app and remove **only** `local/launcher/`. Keep the JSON preset files in `local/`. |
+| Already running or port busy | Return to the original launcher or dashboard. Use **Q** and **Enter** in the original launcher to stop it. If another application owns port 8765 or 8766, use the manual launch instructions with separate ports. |
 | Browser cannot connect | Open the dashboard URL on the operator computer. Check the dashboard terminal for startup errors and verify its `--port` value. |
 | ATEM disconnected | Check that the bridge is running in physical mode and is reachable by the dashboard on the configured bridge port. Check the ATEM IP, Ethernet connection, and whether ATEM Software Control can reach it. |
 | Connected ATEM, empty Multiview | Check that the capture cable comes from **MULTI-VIEW** and that the selected OS video backend can see the capture device. Grant camera access in the OS and check the negotiated format in the status bar. |
@@ -222,6 +252,8 @@ Diagnostic recording is opt-in. Add `--record local/rehearsal-multiview.mp4` to 
 .venv/bin/python -m pytest -q
 npm --prefix control run build
 ```
+
+To exercise the easy launcher, stop any instance using ports 8765 and 8766 and run `.venv/bin/python tests/launcher_smoke.py`. It downloads the runtimes in a temporary copy, checks the demo and replay with the bundled models, and opens live setup without connecting to hardware.
 
 The optional browser smoke test starts its own simulator and dashboards on unused local ports. It verifies the four build stages in order.
 

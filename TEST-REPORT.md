@@ -47,3 +47,14 @@ Auto was off during the initial check. The December 9 and 13 production logs lat
 ## ATEM Mini layouts
 
 The four-input ATEM Mini Pro and Pro ISO preset and the eight-input Mini Extreme 10-view preset use HDMI source IDs starting at 1. The dashboard simulator checks preset selection and the corresponding camera tiles. Physical ATEM Mini capture, command confirmation, and transition checks are pending.
+
+## Easy launcher · December 29, 2026
+
+On macOS 15.8.3 (Apple silicon), the launcher downloaded Python 3.13.18 and Node.js 24.24.0 into a clean copy in a path containing spaces. With Homebrew and development tools removed from the search path, installation and the bridge build succeeded. All 51 pytest cases passed.
+
+- **Demo** opened in Off with five current detection results. The browser handoff reached the dashboard. A second launch reported the occupied port and left the running instance alone.
+- **Replay** reused the installation with downloads blocked by proxy settings and reported current detections from the sample recording.
+- **Live setup** started in Off with no switcher address or capture device selected. No physical ATEM was contacted.
+- **Shutdown** released both ports after each mode. Terminating the simulated bridge also stopped the dashboard.
+
+Repeat with `tests/launcher_smoke.py` as described in the README. The Windows and Linux launch paths have not been run on those operating systems. The Python and Node.js checksums for all six OS and processor combinations were checked against the published release manifests.

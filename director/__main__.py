@@ -422,6 +422,7 @@ def parse_args(argv=None):
     parser.add_argument("--record", type=Path, help="Opt-in diagnostic Multiview recording (MP4, no audio)")
     parser.add_argument("--settings", type=Path, default=Path("local/presets.json"))
     parser.add_argument("--bridge-port", type=int, default=8766)
+    parser.add_argument("--quiet", action="store_true", help="Only print warnings and errors")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
     if args.scripted_detectors and not args.demo:
@@ -432,13 +433,14 @@ def parse_args(argv=None):
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     args = parse_args()
+    level = logging.WARNING if args.quiet else logging.INFO
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     try:
         app = create_app(args)
     except (ValueError, OSError, cv2.error) as exc:
         raise SystemExit(str(exc)) from exc
-    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, log_level=level)
 
 
 if __name__ == "__main__":
