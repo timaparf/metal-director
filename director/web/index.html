@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>Metal Director</title>
+  <link rel="stylesheet" href="/assets/style.css?v=8">
+  <script src="/assets/app.js?v=15" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span><div><strong>Metal Director</strong><small>LOCAL PRODUCTION CONTROL</small></div></div>
+    <nav aria-label="Workspace"><button class="nav active" data-tab="monitor" aria-current="page">Monitor</button><button class="nav" data-tab="calibration">Calibration</button><button class="nav" data-tab="presets">Presets</button></nav>
+    <div class="connections"><span id="source-tag" class="badge">Connecting</span><span id="connection" class="connection"><i></i><span>Connecting to ATEM</span></span></div>
+  </header>
+  <main>
+    <div class="title-row"><div><h1 id="page-title">Live monitor</h1><p id="page-subtitle"><span id="switcher-model">Blackmagic ATEM</span> <span class="middot">·</span> <span id="source-label">Waiting for video</span></p></div>
+      <label class="preset-select"><span>PRESET</span><select id="preset-list" aria-label="Active preset"><option>Sermon</option></select></label>
+    </div>
+    <details id="production-setup" class="panel production-setup" open hidden>
+      <summary>Production setup</summary>
+      <div class="production-setup-fields">
+        <form id="atem-setup-form">
+          <label>ATEM IP address <input id="atem-ip" maxlength="15" placeholder="192.168.x.x" autocomplete="off" required></label>
+          <button id="connect-atem" type="submit">Connect ATEM</button>
+          <p id="setup-atem-status" class="hint"></p>
+        </form>
+        <form id="capture-setup-form">
+          <label>Multiview capture device <select id="capture-device" aria-label="Multiview capture device" required></select></label>
+          <label id="capture-index-label" hidden>OpenCV device index <input id="capture-index" type="number" min="0" max="255" step="1" disabled required></label>
+          <button id="use-capture" type="submit">Use capture device</button>
+          <button id="refresh-capture" type="button">Refresh devices</button>
+          <p id="setup-capture-status" class="hint"></p>
+        </form>
+      </div>
+    </details>
+    <div class="workspace">
+      <div class="main-column">
+        <section class="output" aria-label="Preview and Program">
+          <article id="preview-pane" class="output-card preview">
+            <div class="output-head"><div><span class="tally-dot"></span><h2>PREVIEW</h2></div><span class="output-kind" data-kind>Input crop</span></div>
+            <div class="video output-video"><canvas aria-label="Preview video"></canvas><div class="no-video">Awaiting video</div><span class="output-tally">PVW</span></div>
+            <div class="output-foot"><strong data-source-name>—</strong><span data-source-id>Input —</span></div>
+          </article>
+          <article id="program-pane" class="output-card program">
+            <div class="output-head"><div><span class="tally-dot"></span><h2>PROGRAM</h2></div><span class="output-kind" data-kind>Input crop</span></div>
+            <div class="video output-video"><canvas aria-label="Program video"></canvas><div class="no-video">Awaiting video</div><span class="output-tally">PGM</span></div>
+            <div class="output-foot"><strong data-source-name>—</strong><span data-source-id>Input —</span></div>
+          </article>
+        </section>
+        <section id="monitor" class="page-section">
+          <div class="section-head cameras-head"><div><h2>Camera inputs</h2><span id="camera-count" class="section-count">—</span></div><div class="overlays"><span>Overlays</span><label><input id="people" type="checkbox" checked> Person tracking</label><label><input id="faces" type="checkbox"> Face</label><label><input id="zones" type="checkbox"> Zones</label></div></div>
+          <div id="cameras" class="camera-bank"></div>
+          <section class="multiview panel">
+            <div class="section-head"><div><span class="grid-icon" aria-hidden="true">▦</span><h2>Capture multiview</h2></div><div><span id="format" class="format">—</span><button id="expand-mv" type="button" title="Toggle enlarged multiview">Enlarge</button></div></div>
+            <div class="video mv-video"><canvas id="multiview" aria-label="Full captured Multiview"></canvas><div class="no-video">Awaiting capture</div></div>
+          </section>
+        </section>
+        <section id="calibration" class="page-section panel editor" hidden>
+          <div class="section-head"><div><h2>Calibrate inputs</h2></div><div><button id="add-camera" type="button" disabled>Add camera</button><button class="primary" data-save>Save preset</button></div></div>
+          <div class="editor-tools"><label>Camera <select id="edit-camera" aria-label="Camera"></select></label><label>Edit <select id="edit-region" aria-label="Edit">
+            <option value="crop">Tile crop</option><option value="tracking">Tracking region</option><option value="exit">Exit boundary</option><option value="select">Return / selection zone</option><option value="face_zone">Face position zone</option><option value="program_crop">Program composite</option><option value="preview_crop">Preview composite</option>
+          </select></label><button id="draw" aria-pressed="false">Draw new</button><button id="clear-region" hidden>Use input crop</button></div>
+          <p class="hint" id="edit-hint"></p>
+          <div id="editor-video" class="video edit-video"><canvas id="calibration-canvas" aria-label="Live calibration video"></canvas><div id="regions"></div></div>
+          <div id="rect-fields" class="coordinate-fields"></div>
+          <div id="camera-fields" class="field-grid"></div>
+          <div class="editor-actions"><button id="learn-signal">Learn no-signal image</button><button id="clear-signal">Clear no-signal image</button><button id="remove-camera" type="button" disabled>Remove camera</button><span class="muted">Learn while this camera shows its no-signal screen.</span></div>
+        </section>
+        <section id="presets" class="page-section panel editor" hidden>
+          <div class="section-head"><div><h2>Production presets</h2></div><button class="primary" data-save>Save preset</button></div>
+          <div class="editor-tools preset-actions"><label>New preset name <input id="new-name" maxlength="60" placeholder="Sunday rehearsal"></label><button id="create-preset">Create from Sermon defaults</button><button id="copy-preset">Duplicate current</button><button id="export-preset">Export saved preset</button><label class="file-button">Import preset <input id="import-preset" type="file" accept=".json,application/json"></label></div>
+          <h3>Automation settings</h3><div id="timing-fields" class="field-grid"></div>
+        </section>
+      </div>
+      <aside class="side-column" aria-label="Switcher and automation controls">
+        <section class="panel side-panel">
+          <div class="section-head"><div><span class="panel-icon" aria-hidden="true">⇄</span><h2>Switcher</h2></div><span class="mini">M/E 1</span></div>
+          <div class="side-body">
+            <div class="switch-buttons"><button id="cut" class="cut" disabled><b>CUT</b><small>Preview → Program</small></button><button id="transition" disabled><b>TRANSITION</b><small>ATEM AUTO</small></button></div>
+            <div class="direct"><label for="direct-source">Direct to Program</label><div><select id="direct-source" aria-label="Camera to cut directly to Program"></select><button id="direct-cut" disabled>Cut direct</button></div></div>
+            <p id="switch-note" class="hint"></p>
+          </div>
+        </section>
+        <section class="panel side-panel automation">
+          <div class="section-head"><div><span class="panel-icon" aria-hidden="true">◎</span><h2>Auto director</h2></div><span id="arm-state" class="badge idle" aria-live="polite">OFF</span></div>
+          <div class="side-body">
+            <div class="mode" role="group" aria-label="Director mode"><button data-mode="off" aria-pressed="true">Off</button><button data-mode="suggest" aria-pressed="false">Suggest</button><button data-mode="auto" aria-pressed="false">Auto</button></div>
+            <div class="director-status"><span id="status-dot" aria-hidden="true"></span><div><b id="director-reason">Automation off</b><small id="director-detail">Manual controls available</small></div></div>
+            <div id="next-camera" class="next-camera" hidden>
+              <span id="next-camera-label">Next camera</span><strong id="next-camera-name"></strong>
+              <small id="next-camera-detail"></small>
+            </div>
+            <div id="proposal" class="proposal" hidden></div>
+            <label class="sermon-timer-control"><input id="sermon-timer" type="checkbox" role="switch" aria-label="Sermon timer" aria-describedby="sermon-timer-hint" disabled><span>Sermon timer</span><small id="sermon-timer-hint">Periodic camera changes</small></label>
+            <label id="auto-preview-control" class="sermon-timer-control" hidden><input id="auto-preview" type="checkbox" role="switch" aria-label="Stage next on Preview" disabled><span>Stage next on Preview</span></label>
+            <details class="shot-timer">
+              <summary>Shot timer <span id="shot-timer-summary">—</span></summary>
+              <form id="shot-timer-form" class="shot-timer-form">
+                <p id="program-shot-age" class="hint"></p>
+                <label>Interval <select id="shot-timer-mode"><option value="fixed">Fixed duration</option><option value="random">Random range</option></select></label>
+                <div id="shot-timer-fixed"><label>Duration (s) <input id="shot-duration" type="number" min=".01" max="3600" step="any" required></label></div>
+                <div id="shot-timer-range" class="shot-timer-range"><label>From (s) <input id="shot-range-min" type="number" min=".01" max="3600" step="any" required></label><label>To (s) <input id="shot-range-max" type="number" min=".01" max="3600" step="any" required></label></div>
+                <label>Minimum on air (s) <input id="shot-minimum" type="number" min="0" max="3600" step="any" required></label>
+                <label id="sermon-wide-spacing" hidden>Wide shot spacing <select id="shot-wide-spacing" aria-label="Wide shot spacing">
+                  <option value="0">Off</option><option value="fallback">Only when no other shot qualifies</option>
+                  <option value="2">2× normal interval</option><option value="3">3× normal interval</option>
+                  <option value="4">4× normal interval</option><option value="5">5× normal interval</option>
+                </select></label>
+                <p class="hint">Edits apply to the current shot. When the timer expires, Program holds until an alternate qualifies.</p>
+                <button id="save-shot-timer" type="submit" disabled>Save timer</button>
+              </form>
+            </details>
+            <div class="auto-actions">
+              <button id="arm" class="arm primary" disabled>Resume Auto</button>
+              <button id="pause-auto" class="arm" disabled>Pause Auto</button>
+            </div>
+            <button id="framing-demo" class="arm" type="button" hidden>Run framing demo</button>
+          </div>
+        </section>
+        <section class="panel side-panel">
+          <div class="section-head"><div><span class="panel-icon" aria-hidden="true">≡</span><h2>Decision log</h2></div></div>
+          <ol id="logs" class="log" aria-label="Latest director events"><li class="hint">Waiting for switcher state.</li></ol>
+        </section>
+        <details id="simulator" class="panel side-panel simulator" hidden>
+          <summary>Simulator controls</summary>
+          <div class="side-body">
+            <label for="panel-source">External panel cut</label><div class="sim-row"><select id="panel-source" aria-label="External Program source"></select><button id="panel-cut">Panel cut</button></div>
+            <div class="sim-grid"><button data-sim="connection">Disconnect ATEM</button><button data-sim="capture">Stall capture</button><button data-sim="inference">Stall detection</button><button data-sim="confirm">Suppress next cut</button></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </main>
+  <footer class="status-bar"><div><i id="capture-dot"></i><b>Capture</b><span id="capture-fps">— fps</span></div><div><b>Frame age</b><span id="frame-age">—</span></div><div><i id="detection-dot"></i><b>Detection</b><span id="detection-status">Waiting</span></div><div><b>Recording</b><span id="recording">Off</span></div><span id="bridge-version" class="bridge-version"></span></footer>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

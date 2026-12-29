@@ -1,0 +1,10 @@
+/gh_token
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+control/node_modules/
+control/dist/
+local/
+.DS_Store
